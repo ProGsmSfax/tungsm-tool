@@ -1,0 +1,4 @@
+# Runtime dependencies for Tungsm Tool.
+# Tkinter ships with CPython (no pip install needed).
+# comtypes is Windows-only and powers MTP info via the WPD COM API.
+comtypes>=1.2.0 ; platform_system == "Windows"
