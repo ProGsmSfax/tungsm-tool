@@ -66,8 +66,10 @@ def _read_via_wpd():
     try:
         from . import _wpd_impl
         return _wpd_impl.read_all()
-    except Exception as exc:  # pragma: no cover - depends on host devices
-        return "MTP (WPD) read failed: %s" % exc
+    except Exception:  # pragma: no cover - depends on host devices
+        # Fall through to the PnP enumeration path instead of surfacing a
+        # raw error string as if it were device info.
+        return None
 
 
 # ---- PnP fallback -------------------------------------------------------
