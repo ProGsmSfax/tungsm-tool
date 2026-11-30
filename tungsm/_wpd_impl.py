@@ -39,21 +39,25 @@ def read_all():
         api.PortableDeviceManager, clsctx=1, interface=api.IPortableDeviceManager
     )
 
-    # First call with None to learn the count.
-    count = [0]
-    manager.GetDevices(None, count)
-    n = count[0]
+    # IPortableDeviceManager::GetDevices takes an [in,out] DWORD* count and an
+    # [in,out] LPWSTR* array. Pass real ctypes pointers, not Python lists.
+    import ctypes
+    count = ctypes.c_ulong(0)
+    manager.GetDevices(ctypes.POINTER(ctypes.c_wchar_p)(), ctypes.byref(count))
+    n = count.value
     if not n:
         return None
 
-    ids = (api.LPWSTR * n)()
-    cnt = [n]
-    manager.GetDevices(ids, cnt)
+    ids = (ctypes.c_wchar_p * n)()
+    manager.GetDevices(ctypes.cast(ids, ctypes.POINTER(ctypes.c_wchar_p)),
+                       ctypes.byref(count))
 
-    out_lines = ["=== MTP MODE - PHONE INFO ===", "(via Windows Portable Devices)", ""]
-    for idx in range(cnt[0]):
+    n = count.value
+    out_lines = ["=== MTP MODE - PHONE INFO ===",
+                 "(via Windows Portable Devices)", ""]
+    for idx in range(n):
         dev_id = ids[idx]
-        if cnt[0] > 1:
+        if n > 1:
             out_lines.append("-- device %d --" % (idx + 1))
         out_lines += _read_one(api, types, dev_id)
         out_lines.append("")
