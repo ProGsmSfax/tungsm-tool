@@ -1,0 +1,11 @@
+
+*.pyc
+*.spec.bak
+*.zip
+__pycache__/
+build/
+dist/
+platform-tools
+platform-tools/
+pt-linux/
+pt-win/

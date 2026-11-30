@@ -1,0 +1,2 @@
+pyinstaller>=6.0
+comtypes>=1.2.0 ; platform_system == "Windows"
