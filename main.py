@@ -109,6 +109,8 @@ class TungsmApp(tk.Tk):
                 item = self._q.get_nowait()
                 if item is _DONE:
                     self._finish()
+                elif callable(item):
+                    item()
                 else:
                     self._println(item)
         except queue.Empty:
@@ -178,7 +180,33 @@ class TungsmApp(tk.Tk):
                            self._emit("")))
 
     def on_frp(self):
-        authorized = [s for s, st in adbmode.list_devices() if st == "device"]
+        if self._busy:
+            messagebox.showinfo("Busy", "Another operation is running.")
+            return
+        self._busy = True
+        self._set_buttons(False)
+        self.status.set("Checking devices...")
+        self.pb.start(12)
+
+        def discover():
+            try:
+                authorized = [s for s, st in adbmode.list_devices()
+                              if st == "device"]
+                self._q.put(lambda: self._frp_confirm(authorized))
+            except Exception as exc:
+                self._q.put(lambda e=exc: self._frp_confirm(e))
+
+        threading.Thread(target=discover, daemon=True).start()
+
+    def _frp_confirm(self, authorized):
+        # Runs on the Tk main thread (via the queue), after discovery finished
+        # off-thread so the window never froze during `adb devices`.
+        self._finish()
+        if isinstance(authorized, Exception):
+            messagebox.showerror(
+                "Erase FRP (ADB mode)",
+                "Could not list ADB devices:\n%s" % authorized)
+            return
         if not authorized:
             messagebox.showwarning(
                 "Erase FRP (ADB mode)",
@@ -204,7 +232,6 @@ class TungsmApp(tk.Tk):
         self._run("Erasing FRP (ADB)",
                   lambda: (adbmode.erase_frp(serial=serial, log=self._emit),
                            self._emit("")))
-
 
 def _safe(fn):
     try:
