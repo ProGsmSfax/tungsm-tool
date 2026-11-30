@@ -178,16 +178,32 @@ class TungsmApp(tk.Tk):
                            self._emit("")))
 
     def on_frp(self):
+        authorized = [s for s, st in adbmode.list_devices() if st == "device"]
+        if not authorized:
+            messagebox.showwarning(
+                "Erase FRP (ADB mode)",
+                "No authorized ADB device.\nEnable USB debugging and accept "
+                "the prompt on the phone, then try again.")
+            return
+        if len(authorized) > 1:
+            messagebox.showwarning(
+                "Erase FRP (ADB mode)",
+                "Multiple ADB devices are connected:\n\n  %s\n\nConnect "
+                "only the phone you want to erase, then try again."
+                % "\n  ".join(authorized))
+            return
+        serial = authorized[0]
         if not messagebox.askyesno(
             "Erase FRP (ADB mode)",
-            "This removes Factory Reset Protection state on the connected "
-            "device using ADB.\n\nUSB debugging must be enabled and "
-            "authorized.\nOnly use on devices you own or are authorized to "
-            "service.\n\nContinue?",
+            "This removes Factory Reset Protection state on this device:\n\n"
+            "  %s\n\nUSB debugging must be enabled and authorized.\nOnly "
+            "use on devices you own or are authorized to service.\n\n"
+            "Continue?" % serial,
         ):
             return
         self._run("Erasing FRP (ADB)",
-                  lambda: (adbmode.erase_frp(log=self._emit), self._emit("")))
+                  lambda: (adbmode.erase_frp(serial=serial, log=self._emit),
+                           self._emit("")))
 
 
 def _safe(fn):
