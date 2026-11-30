@@ -18,9 +18,20 @@ def _exe(name: str) -> str:
 def _find(name: str) -> str:
     """Return a path to adb/fastboot: bundled copy first, then PATH."""
     exe = _exe(name)
-    candidates = [
-        os.path.join(_app_dir(), "platform-tools", exe),
-        os.path.join(_app_dir(), exe),
+    candidates = []
+    # PyInstaller sets _MEIPASS to the bundle dir (the one-folder _internal
+    # folder in PyInstaller 6+), where tungsm.spec places platform-tools.
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates += [
+            os.path.join(meipass, "platform-tools", exe),
+            os.path.join(meipass, exe),
+        ]
+    app = _app_dir()
+    candidates += [
+        os.path.join(app, "platform-tools", exe),
+        os.path.join(app, "_internal", "platform-tools", exe),
+        os.path.join(app, exe),
     ]
     for c in candidates:
         if os.path.isfile(c):
